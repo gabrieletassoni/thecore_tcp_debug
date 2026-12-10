@@ -1,25 +1,25 @@
-name: Ruby Gem
+# Thin caller of the ATOM CI line (thecore ADR 0011): lint, Dummy app tests, security, SBOM and the
+# licence gate at every push / PR and nightly, and on release/3 the gem is published only when
+# every job is green. The licence gate blocks: this gem declares MIT and no longer depends on
+# net-ping (Artistic-2.0) or cap2 (#1).
+name: ATOM CI
 
-# Publish only from the release branch: a version bump pushed to any other branch must never reach RubyGems.
 on:
   push:
-    branches:
-      - release/3
+  pull_request:
+    branches: [release/3]
+  schedule:
+    - cron: "0 4 * * *" # Nightly, 05:00 Europe/Rome in winter (GitHub cron is UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write # the release moment tags and creates the GitHub release
 
 jobs:
-  build:
-    name: Build + Publish
-    runs-on: ubuntu-latest
-
-    steps:
-    - uses: actions/checkout@v3        
-    - name: Publish to RubyGems
-      run: |
-        mkdir -p $HOME/.gem
-        touch $HOME/.gem/credentials
-        chmod 0600 $HOME/.gem/credentials
-        printf -- "---\n:rubygems_api_key: ${GEM_HOST_API_KEY}\n" > $HOME/.gem/credentials
-        gem build *.gemspec
-        gem push *.gem
-      env:
-        GEM_HOST_API_KEY: ${{secrets.RUBYGEMS_AUTH_TOKEN}}
+  atom-ci:
+    uses: gabrieletassoni/thecore/.github/workflows/atom-ci.yml@atom-ci/v3
+    with:
+      publish-target: rubygems
+      licence-gate: blocking
+    secrets:
+      RUBYGEMS_AUTH_TOKEN: ${{ secrets.RUBYGEMS_AUTH_TOKEN }}
