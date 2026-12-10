@@ -16,6 +16,5 @@ Gem::Specification.new do |spec|
   spec.files = Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
 
   spec.add_dependency "rails", ">= 8.1", "< 8.2"
-  spec.add_dependency "net-ping", "~> 2.0"
   spec.add_dependency "thecore_ui_rails_admin", "~> 3.0"
 end
