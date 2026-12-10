@@ -18,13 +18,12 @@ RailsAdmin::Config::Actions.add_action "tcp_debug", :base, :root do
             if request.xhr?
                 case params["test"]
                 when "telnet"
-                    port_is_open = Socket.tcp(params["host"], params["port"], connect_timeout: 5) { true } rescue false
+                    port_is_open = ThecoreTcpDebug::Probe.tcp_open?(params["host"], params["port"])
                     message, status = { debug_status: I18n.t("tcp_debug_telnet_ko", host: params["host"].presence || "-", port: params["port"].presence || "-") }, 503
                     message, status = { debug_status: I18n.t("tcp_debug_telnet_ok", host: params["host"].presence || "-", port: params["port"].presence || "-") }, 200 if port_is_open
                 when "ping"
-                    check = Net::Ping::External.new(params["host"])
                     message, status = { debug_status: I18n.t("tcp_debug_ping_ko", host: params["host"].presence || "-") }, 503
-                    message, status = { debug_status: I18n.t("tcp_debug_ping_ok", host: params["host"].presence || "-") }, 200 if check.ping?
+                    message, status = { debug_status: I18n.t("tcp_debug_ping_ok", host: params["host"].presence || "-") }, 200 if ThecoreTcpDebug::Probe.ping?(params["host"])
                 else
                     message, status = { debug_status: I18n.t("invalid_test", host: params["host"]) }, 400
                 end
