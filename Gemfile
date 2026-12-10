@@ -1,15 +1,12 @@
-source 'https://rubygems.org'
-git_source(:github) { |repo| "https://github.com/#{repo}.git" }
+source "https://rubygems.org"
 
-# Declare your gem's dependencies in thecore_spot_overrides.gemspec.
-# Bundler will treat runtime dependencies like base dependencies, and
-# development dependencies will be added by default to the :development group.
+# Runtime dependencies (Rails included) live only in thecore_tcp_debug.gemspec (thecore ADR 0012):
+# the Dummy app (test/dummy) declares only this ATOM, so a missing one shows up as a gemspec bug.
 gemspec
 
-# Declare any dependencies that are still in development here instead of in
-# your gemspec. These might include edge Rails or gems from your path or
-# Git. Remember to move these dependencies to your gemspec before releasing
-# your gem to rubygems.org.
-
-# To use a debugger
-# gem 'byebug', group: [:development, :test]
+# Dev/test only. The suite runs on PostgreSQL, never SQLite, and never on a real Redis.
+gem "pg", "~> 1.1"
+# Rails' test runner breaks on minitest 6.
+gem "minitest", "~> 5.25"
+# JUnit XML report in CI (test/support/junit_report.rb, only when JUNIT_REPORT_DIR is set).
+gem "minitest-reporters", "~> 1.8"
