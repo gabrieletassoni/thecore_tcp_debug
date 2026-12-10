@@ -544,3 +544,14 @@ ASALocalRun/
 
 .passwords
 # End of https://www.gitignore.io/api/osx,ruby,linux,rails,windows,sublimetext,visualstudio,visualstudiocode
+
+# Dummy app and CI artefacts
+/test/dummy/log/*.log
+/test/dummy/tmp/
+/test/dummy/db/schema.rb
+/coverage/
+/Gemfile.atom-ci*
+/sbom/
+
+# RuboCop: the ATOM CI line base, downloaded by rubocop from inherit_from.
+.rubocop-https*
