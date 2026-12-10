@@ -13,7 +13,8 @@ https://github.com/gabrieletassoni/thecore/tree/release/3.
 
 | File | Purpose |
 |---|---|
-| `lib/root_actions/tcp_debug.rb` | The root action: answers XHR GETs with `test=ping` (`Net::Ping::External`) or `test=telnet` (`Socket.tcp`, 5 s timeout); 200 on success, 503 on failure, 400 for an unknown test; also broadcasts the result on the ActionCable `messages` channel |
+| `lib/root_actions/tcp_debug.rb` | The root action: answers XHR GETs with `test=ping` or `test=telnet`; 200 on success, 503 on failure, 400 for an unknown test; also broadcasts the result on the ActionCable `messages` channel |
+| `lib/thecore_tcp_debug/probe.rb` | `ThecoreTcpDebug::Probe`: `tcp_open?` (`Socket.tcp`, 5 s timeout) and `ping?` (the system `ping -c 1 -W 5` through Open3, no shell; a host starting with `-` is refused). Replaced net-ping (Artistic-2.0) in 3.1.0 (#1) |
 | `app/views/rails_admin/main/tcp_debug.html.erb`, `app/assets/javascripts/main_tcp_debug.js`, `app/assets/stylesheets/main_tcp_debug.scss` | The form and its client side |
 | `config/initializers/after_initialize.rb` | Registers the root action after boot |
 | `config/locales/` | Messages (`tcp_debug_ping_ok`, `tcp_debug_telnet_ko`, …) |
@@ -25,16 +26,34 @@ https://github.com/gabrieletassoni/thecore/tree/release/3.
 
 ## Running tests
 
-There is no test suite. A new test belongs in a Minitest suite with a dummy app, on **PostgreSQL
-only** (never SQLite), like every Thecore gem.
+Minitest in the Dummy app `test/dummy` (copied from thecore_ui_rails_admin's), on **PostgreSQL
+only**, never SQLite. `test/dummy/config/boot.rb` keeps `DATABASE_URL`'s server but always uses
+this gem's own database (`THECORE_TCP_DEBUG_TEST_DB` in test, default `thecore_tcp_debug_test`);
+the tables a RailsAdmin request needs are created by `test/support/rails_admin_request_tables.rb`.
 
-## Release
+```bash
+bundle install
+(cd test/dummy && RAILS_ENV=test bin/rails db:create)
+bundle exec rake test
+```
 
-Bump `lib/thecore_tcp_debug/version.rb` and push to `release/3`: `.github/workflows/gempush.yml`
-tags the version and publishes it to RubyGems.org. A push that doesn't change the version publishes
-nothing, and no other branch ever publishes. Then, in each host app,
+The ping tests run the system `ping` against 127.0.0.1 and a name that cannot resolve.
+
+## CI and release
+
+The ATOM test standard (thecore docs/GUIDE.md section 4.2.3). `.github/workflows/gempush.yml` is
+only a thin caller of the ATOM CI line `atom-ci/v3` (lint, Dummy app tests with the
+`.coverage-floor.yml` floor, gem SBOM, brakeman + bundler-audit, blocking licence gate; release and
+nightly), never a copy of its jobs. A version in `lib/thecore_tcp_debug/version.rb` with no tag
+yet, pushed to `release/3`, is published to RubyGems only when every job is green, with the SBOM and
+the JUnit report on the GitHub release. Lint blocks since the 2026-12-10 freeze in
+`.rubocop_todo.yml`: new code adds no offence, old ones are fixed when touched, never by mass
+autocorrect. Never bump the version unless a release is intended. Then, in each host app,
 `bundle update thecore_tcp_debug --conservative` and commit `Gemfile.lock` together with the moved
 submodule pointer.
+
+Behaviour inventory: `docs/BEHAVIOUR_INVENTORY.md` (thecore ADR 0013); its Optional integrations
+section classifies every guard on a constant outside the gemspec's closure (ADR 0014).
 
 ## Security scanning
 
@@ -48,9 +67,9 @@ Configured in the GitHub repository settings, not in files:
   rotate the secret; never bypass it.
 - **Dependabot alerts and security updates**, but no `dependabot.yml`, so no routine version-bump
   pull requests. This gem commits no `Gemfile.lock`, so Dependabot only sees the gemspec and the
-  workflow Actions: CVEs in the resolved Ruby dependencies are caught by `bundler-audit` in the host
-  apps' pipelines, whose `Gemfile.lock` resolves every ATOM.
-- Findings never block a release: GitHub notifies the owner. When one needs work, open a GitHub
+  workflow Actions: CVEs in the resolved Ruby dependencies are caught by the ATOM CI line's
+  bundler-audit (blocking at release and nightly) and in the host apps' pipelines.
+- CodeQL findings never block a release (brakeman and bundler-audit on the ATOM CI line do): GitHub notifies the owner. When one needs work, open a GitHub
   issue (see Agent skills).
 
 ## Agent skills
