@@ -1,5 +1,7 @@
-require "socket"
-require "open3"
+# frozen_string_literal: true
+
+require 'socket'
+require 'open3'
 
 module ThecoreTcpDebug
   # The two network checks of the tcp_debug root action, run from the server.
@@ -20,9 +22,9 @@ module ThecoreTcpDebug
     # a ping option, so it is refused.
     def ping?(host)
       host = host.to_s.strip
-      return false if host.empty? || host.start_with?("-")
+      return false if host.empty? || host.start_with?('-')
 
-      _output, status = Open3.capture2e("ping", "-c", "1", "-W", TIMEOUT.to_s, host)
+      _output, status = Open3.capture2e('ping', '-c', '1', '-W', TIMEOUT.to_s, host)
       status.success?
     rescue SystemCallError
       false
