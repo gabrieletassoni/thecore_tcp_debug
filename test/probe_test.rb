@@ -25,7 +25,7 @@ class ProbeTest < ActiveSupport::TestCase
     port = server.addr[1]
     server.close
 
-    assert_not Probe.tcp_open?('', '5432')
+    assert_not Probe.tcp_open?('', port)
     assert_not Probe.tcp_open?(nil, nil)
     assert_not Probe.tcp_open?('127.0.0.1', port)
     assert_not Probe.tcp_open?('127.0.0.1', 99_999)
