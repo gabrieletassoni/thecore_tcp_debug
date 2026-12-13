@@ -49,19 +49,19 @@ the console's own script (TCP-024) and MyTask IMAS's system test (page render on
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| TCP-003 | security | confirmed | none (the suite signs in admins only) |
-| TCP-004 | host contract | confirmed | none |
-| TCP-005 | other | confirmed | none |
-| TCP-006 | host contract | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` |
-| TCP-007 | host contract | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` |
+| TCP-003 | security | confirmed | `test/root_actions/tcp_debug_access_test.rb` |
+| TCP-004 | host contract | confirmed | `test/root_actions/tcp_debug_access_test.rb` |
+| TCP-005 | other | confirmed | `test/root_actions/tcp_debug_page_test.rb` |
+| TCP-006 | host contract | confirmed | `test/root_actions/tcp_debug_test.rb` |
+| TCP-007 | host contract | confirmed | `test/root_actions/tcp_debug_test.rb` |
 | TCP-008 | other | confirmed | none |
 | TCP-009 | other | confirmed | `test/root_actions/tcp_debug_test.rb` |
 | TCP-010 | host contract | confirmed | `test/root_actions/tcp_debug_test.rb` |
-| TCP-011 | security | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` (`-V`, unresolvable name) |
-| TCP-012 | host contract | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` |
-| TCP-013 | other | confirmed | none |
-| TCP-014 | other | confirmed | none |
-| TCP-015 | security | confirmed | `test/root_actions/tcp_debug_test.rb` |
+| TCP-011 | security | confirmed | `test/root_actions/tcp_debug_test.rb` |
+| TCP-012 | host contract | confirmed | `test/root_actions/tcp_debug_test.rb` |
+| TCP-013 | other | confirmed | `test/root_actions/tcp_debug_test.rb` |
+| TCP-014 | other | confirmed | `test/root_actions/tcp_debug_test.rb` |
+| TCP-015 | security | confirmed | `test/root_actions/tcp_debug_access_test.rb` |
 
 
 **TCP-003 Who reaches the action.** Given the hosts' Ability (thecore_auth_commons: an admin
@@ -86,8 +86,8 @@ Dummy app; menu, breadcrumb and title are `Network Debug` (`Debug di Rete` in It
 **TCP-005 A non-XHR GET renders the form and runs nothing.** Given an admin, when
 `GET /app/tcp_debug` without `X-Requested-With` (with or without `test`/`host`/`port`), then the
 `rails_admin/main/tcp_debug` view renders in the RailsAdmin layout (Form and client side) and no probe
-and no broadcast happen (read only: the controller block renders only inside `if request.xhr?`; MyTask
-IMAS's system test checks the page renders).
+and no broadcast happen (the controller block answers only inside `if request.xhr?`; MyTask
+IMAS's system test also checks the page renders).
 
 **TCP-006 Telnet to an open port answers 200.** Given an admin and a host that accepts TCP
 connections on the port (the Dummy's `db:5432`), when the XHR GET has `test=telnet&host=db&port=5432`,
@@ -156,8 +156,8 @@ action (TCP-006..TCP-011); no host or other ATOM calls it.
 | id | risk | status | test |
 | --- | --- | --- | --- |
 | TCP-016 | other | confirmed | `test/probe_test.rb` |
-| TCP-017 | security | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` (through the action) |
-| TCP-018 | external integrations | confirmed | none |
+| TCP-017 | security | confirmed | `test/probe_test.rb` |
+| TCP-018 | external integrations | confirmed | `test/probe_test.rb` |
 
 **TCP-016 `tcp_open?` is true only for a connection made within 5 s.** Given a listener on
 `db:5432`, when `Probe.tcp_open?("db", 5432)`, then `true` (`Socket.tcp("db", "5432",
@@ -189,7 +189,7 @@ The console's own Action Cable channel, `TcpDebugChannel` (`app/channels/tcp_deb
 | id | risk | status | test |
 | --- | --- | --- | --- |
 | TCP-001 | security | confirmed | `test/channels/tcp_debug_channel_test.rb` |
-| TCP-002 | security | confirmed | `test/root_actions/tcp_debug_test.rb` |
+| TCP-002 | security | confirmed | `test/root_actions/tcp_debug_access_test.rb` |
 | TCP-019 | other | confirmed | none |
 
 **TCP-001 Admins only.** Given a WebSocket connection whose `current_user` is an admin
@@ -222,19 +222,19 @@ its source; MyTask IMAS's system test opens the page in Chrome.
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| TCP-020 | other | confirmed | none |
+| TCP-020 | other | confirmed | `test/root_actions/tcp_debug_page_test.rb` |
 | TCP-021 | other | confirmed | `test/root_actions/tcp_debug_page_test.rb` |
 | TCP-022 | security | confirmed | `test/root_actions/tcp_debug_page_test.rb` |
 | TCP-023 | other | confirmed | `test/root_actions/tcp_debug_page_test.rb` |
 | TCP-024 | other | confirmed | none |
-| TCP-025 | other | confirmed | none |
+| TCP-025 | other | confirmed | `test/root_actions/tcp_debug_page_test.rb` |
 
 
 **TCP-020 The form.** Given an admin on `/app/tcp_debug`, then the page has the inputs `#telnet-host`,
 `#telnet-port` (placeholder `Host`, `Port`) with the button `#telnet` ("Run the test" / "Avvia il
 test", label "TCP Port Test" / "Test di una porta TCP"), the input `#ping-host` with the button `#ping`
 (label "Ping an address" / "Ping di un indirizzo"), an empty `#response` and a `.loader` hidden on
-`turbo:load`; Enter in any of the three inputs clicks its row's button (read only).
+`turbo:load`; Enter in any of the three inputs clicks its row's button (the script's part read only).
 
 **TCP-021 The button sends one XHR GET to the action's URL written by the page.** Given the form, whose
 `#tcp-debug` wrapper has `data-url="/app/tcp_debug"` (`rails_admin.tcp_debug_path`), when the
@@ -284,8 +284,8 @@ folder the gem never shipped, to the host's migration paths) and `db/seeds.rb` (
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| TCP-026 | host contract | confirmed | none |
-| TCP-027 | host contract | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` (the route exists) |
+| TCP-026 | host contract | confirmed | `test/engine_wiring_test.rb` |
+| TCP-027 | host contract | confirmed | `test/engine_wiring_test.rb` |
 | TCP-029 | other | confirmed | none |
 
 
