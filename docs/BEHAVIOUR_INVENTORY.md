@@ -13,7 +13,7 @@ Every shipped file belongs to one seam: `lib/root_actions/tcp_debug.rb` (root ac
 `app/views/rails_admin/main/tcp_debug.html.erb`, `app/assets/javascripts/main_tcp_debug.js`,
 `app/assets/stylesheets/main_tcp_debug.scss` and `config/locales/*.yml` (form and client side);
 `lib/thecore_tcp_debug.rb`, `lib/thecore_tcp_debug/engine.rb`, `lib/thecore_tcp_debug/version.rb`,
-`config/initializers/{after_initialize,assets,add_to_db_migration}.rb` and `db/seeds.rb` (engine wiring).
+`config/initializers/{after_initialize,assets}.rb` (engine wiring).
 
 Values below come from probes in the Dummy app on PostgreSQL on 2026-12-13 (scratch database
 `probe_tcp_debug_s4`, a scratch test deleted afterwards, output kept outside the repo), with rails
@@ -277,14 +277,15 @@ on every `turbo:load` of any RailsAdmin page that loads this script (read only: 
 `lib/thecore_tcp_debug.rb` (requires `thecore_ui_rails_admin`, the engine and the Probe),
 `ThecoreTcpDebug::Engine` (a plain non-isolated engine, no initializer of its own),
 `config/initializers/after_initialize.rb`, `config/initializers/assets.rb`,
-`config/initializers/add_to_db_migration.rb`, `db/seeds.rb` and the gemspec (`rails >= 8.1, < 8.2`,
-`thecore_ui_rails_admin ~> 3.0`; `version.rb` internal).
+and the gemspec (`rails >= 8.1, < 8.2`, `thecore_ui_rails_admin ~> 3.0`; `version.rb` internal).
+Removed in 3.3.0 (#10): `config/initializers/add_to_db_migration.rb` (it added `<gem>/db/migrate`, a
+folder the gem never shipped, to the host's migration paths) and `db/seeds.rb` (it only printed
+`Seeding from Thecore TCP Debug`); their entry TCP-028 is deleted and its id is not reused.
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
 | TCP-026 | host contract | confirmed | none |
 | TCP-027 | host contract | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` (the route exists) |
-| TCP-028 | other | disputed: [#10](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/10) | none |
 | TCP-029 | other | confirmed | none |
 
 
@@ -295,10 +296,6 @@ and `ThecoreTcpDebug::Probe` are loaded (read only).
 **TCP-027 The root action is registered after boot.** Given the app booted, then
 `lib/root_actions/tcp_debug.rb` was required in `after_initialize`, so `rails_admin.tcp_debug_path` is
 `"/app/tcp_debug"` in the Dummy app and the action follows any action registered by the initializers.
-
-**TCP-028 Empty migrations path and a seed that only prints.** *Today*: Given the app booted, then
-`Rails.application.config.paths["db/migrate"]` includes `<gem root>/db/migrate`, a folder the gem does
-not ship; `thecore:db:seed` prints `Seeding from Thecore TCP Debug` and writes nothing. *Intended* (maintainer, 2026-12-13, [#10](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/10)): drop: both files are deleted (TCP-028 with them).
 
 **TCP-029 The page's assets are precompiled.** Given a host with Sprockets, then
 `Rails.application.config.assets.precompile` includes `main_tcp_debug.js` and `main_tcp_debug.css`
