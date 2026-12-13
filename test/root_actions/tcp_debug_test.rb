@@ -28,7 +28,7 @@ class TcpDebugActionTest < ActionDispatch::IntegrationTest
       { test: 'telnet', host: '127.0.0.1', port: port } => "127.0.0.1 on port #{port}",
       { test: 'telnet' } => '- on port -',
       { test: 'telnet', host: '127.0.0.1' } => '127.0.0.1 on port -',
-      { test: 'telnet', host: '', port: '5432' } => '- on port 5432',
+      { test: 'telnet', host: '', port: port } => "- on port #{port}",
       { test: 'telnet', host: '127.0.0.1', port: '99999' } => '127.0.0.1 on port 99999',
       { test: 'telnet', host: '127.0.0.1', port: '-1' } => '127.0.0.1 on port -1'
     }
@@ -39,6 +39,18 @@ class TcpDebugActionTest < ActionDispatch::IntegrationTest
       assert_response :service_unavailable
       assert_equal "The network address #{shown} did not respond before timeout, please check that it is online " \
                    'and the service on the indicated port is active.', debug_status
+    end
+  end
+
+  # getaddrinfo reads a blank host as 0.0.0.0, which connects to the server itself (#14, needs triage).
+  test 'TCP-007 a blank host probes the server itself' do
+    sign_in_admin
+
+    with_listener do |port|
+      run_test(test: 'telnet', host: '', port: port)
+
+      assert_response :ok
+      assert_equal "The network address - on port #{port} responded successfully.", debug_status
     end
   end
 

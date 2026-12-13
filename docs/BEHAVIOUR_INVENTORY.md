@@ -97,8 +97,13 @@ then `200` with `{"debug_status":"The network address db on port 5432 responded 
 `test=telnet` and the connection is refused, times out or cannot be attempted, then `503` with
 `{"debug_status":"The network address <host> on port <port> did not respond before timeout, please check that it is online and the service on the indicated port is active."}`;
 a blank or missing `host` or `port` is written `-`. Probed: no host and no port (`- on port -`),
-`host=127.0.0.1` without port (`127.0.0.1 on port -`), `host=` with `port=5432`
-(`- on port 5432`), `port=99999`, `port=-1` and a closed port: all `503`.
+`host=127.0.0.1` without port (`127.0.0.1 on port -`), `host=` with a port nobody listens on
+locally (`- on port <port>`), `port=99999`, `port=-1` and a closed port: all `503`. A blank or missing
+host is `""` for `Socket.tcp`, which getaddrinfo reads as `0.0.0.0`: the server itself, so `host=` with
+a port the server listens on answers `200` (`"The network address - on port <port> responded
+successfully."`); found by CI in Phase B, where PostgreSQL listens on the runner's own 5432 (the draft
+probed `503` in the devcontainer, whose database is another container); open for triage in
+[#14](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/14).
 
 **TCP-008 The port may be a service name.** Given an admin, when the XHR GET has
 `test=telnet&host=db&port=postgresql`, then `200` with
@@ -161,7 +166,7 @@ action (TCP-006..TCP-011); no host or other ATOM calls it.
 
 **TCP-016 `tcp_open?` is true only for a connection made within 5 s.** Given a listener on
 `db:5432`, when `Probe.tcp_open?("db", 5432)`, then `true` (`Socket.tcp("db", "5432",
-connect_timeout: 5, resolv_timeout: 5)`, the socket closed at once); `tcp_open?("", "5432")`,
+connect_timeout: 5, resolv_timeout: 5)`, the socket closed at once); `tcp_open?("", <a port nobody listens on locally>)`,
 `tcp_open?(nil, nil)`, `tcp_open?("localhost", 22)` with nothing listening and
 `tcp_open?("10.255.255.1", 80)` (after 5.01 s) are `false`: any `StandardError` (refused, unreachable,
 unresolvable, timeout, bad port) is `false`. Fixed in 3.3.0 (#6): before it, `Socket.tcp` had no
