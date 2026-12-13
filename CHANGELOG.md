@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.3.0] - 2026-12-13
+
+Phase B of the ATOM test standard (gabrieletassoni/thecore#43): `docs/BEHAVIOUR_INVENTORY.md` confirmed by the maintainer (every seam, 28 entries), every critical entry covered by an id-named test (#11-#13), coverage floor raised to line 96.3%, branch 95.2%.
+
+### Changed
+- **Host and port are stripped in both tests** (#4, TCP-009, TCP-010): a pasted ` db ` / ` 5432 ` works in the telnet row as in the ping row, and the message shows the stripped value.
+- **One log line per answer** (#5, TCP-015): every XHR answer of the `tcp_debug` action writes `[tcp_debug] user_id=<id> test="ping" host="…" port=… status=<HTTP status>` at info level (values `inspect`ed, so a typed newline cannot forge a line). Authorization is unchanged.
+- **The telnet probe resolves the name within 5 s** (#6, TCP-016): `Socket.tcp(..., connect_timeout: 5, resolv_timeout: 5)`, so a slow DNS cannot hold a web thread past about 10 s.
+- **The console reads the action URL from the page** (#7, TCP-021): the view writes `data-url` (`rails_admin.tcp_debug_path`); before, the script passed a literal `"#{...}"` string that only worked because the page is the action itself.
+
+### Fixed
+- **The answer is written as text** (#8, TCP-022): `.text()` instead of `.html()`, so a typed `<img src=x onerror=…>` is shown, not run (self-XSS).
+- **A non-JSON answer shows "Request failed (HTTP <status>)"** (#9, TCP-023; `tcp_debug_request_failed`, "Richiesta fallita" in Italian): an expired session (401), a denial or a 500 used to leave the area empty with a script error.
+
+### Removed
+- **`config/initializers/add_to_db_migration.rb` and `db/seeds.rb`** (#10): the initializer added `<gem>/db/migrate`, a folder the gem never shipped, to the host's migration paths; the seed only printed `Seeding from Thecore TCP Debug`. Hosts: nothing to do (`thecore:db:seed` skips an engine without seeds).
+
 ## [3.2.0] - 2026-12-13
 
 ### Changed
