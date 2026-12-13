@@ -28,7 +28,8 @@ RailsAdmin::Config::Actions.add_action "tcp_debug", :base, :root do
                     message, status = { debug_status: I18n.t("invalid_test", host: params["host"]) }, 400
                 end
 
-                ActionCable.server.broadcast("messages", { topic: :tcp_debug, status: status, message: message})
+                # The console's own admin-only room (#3), never thecore_backend_commons' shared "messages".
+                TcpDebugChannel.broadcast_result(status: status, message: message)
                 render json: message.to_json, status: status  
             end
         end

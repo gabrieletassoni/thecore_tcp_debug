@@ -13,7 +13,8 @@ https://github.com/gabrieletassoni/thecore/tree/release/3.
 
 | File | Purpose |
 |---|---|
-| `lib/root_actions/tcp_debug.rb` | The root action: answers XHR GETs with `test=ping` or `test=telnet`; 200 on success, 503 on failure, 400 for an unknown test; also broadcasts the result on the ActionCable `messages` channel |
+| `lib/root_actions/tcp_debug.rb` | The root action: answers XHR GETs with `test=ping` or `test=telnet`; 200 on success, 503 on failure, 400 for an unknown test; also broadcasts the result through `TcpDebugChannel` |
+| `app/channels/tcp_debug_channel.rb` | `TcpDebugChannel`: the console's own Action Cable room `"tcp_debug"`, admins only (#3); never thecore_backend_commons' shared `"messages"` room |
 | `lib/thecore_tcp_debug/probe.rb` | `ThecoreTcpDebug::Probe`: `tcp_open?` (`Socket.tcp`, 5 s timeout) and `ping?` (the system `ping -c 1 -W 5` through Open3, no shell; a host starting with `-` is refused). Replaced net-ping (Artistic-2.0) in 3.1.0 (#1) |
 | `app/views/rails_admin/main/tcp_debug.html.erb`, `app/assets/javascripts/main_tcp_debug.js`, `app/assets/stylesheets/main_tcp_debug.scss` | The form and its client side |
 | `config/initializers/after_initialize.rb` | Registers the root action after boot |

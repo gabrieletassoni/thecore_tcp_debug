@@ -3,11 +3,14 @@ $(document).on('turbo:load', function (event) {
     hideLoader();
 
     console.log("Into TCP Debug");
-    // Action cable Websocket
-    App.cable.subscriptions.create("ActivityLogChannel", {
+    // Action Cable: the console's own admin-only channel (TcpDebugChannel, room "tcp_debug", #3).
+    // The probe result is shown from the XHR answer; the broadcast is only logged.
+    App.cable.subscriptions.create("TcpDebugChannel", {
         connected() {
-            console.log("Connected to the channel:", this);
-            this.send({ message: 'TCP Debug Client is connected', topic: "tcp_debug", namespace: "subscriptions" });
+            console.log("TCP Debug Client connected to TcpDebugChannel");
+        },
+        rejected() {
+            console.log("TCP Debug Client rejected by TcpDebugChannel (admins only)");
         },
         disconnected() {
             console.log("TCP Debug Client Disconnected");

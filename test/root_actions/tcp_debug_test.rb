@@ -7,6 +7,7 @@ require_relative '../support/rails_admin_request_tables'
 # a ping, and answers 200 when it works, 503 when it does not, 400 for an unknown test.
 class TcpDebugActionTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
+  include ActionCable::TestHelper
 
   setup do
     sign_in User.create!(email: 'admin@example.com', password: 'Sup3r$ecret', password_confirmation: 'Sup3r$ecret',
@@ -68,5 +69,16 @@ class TcpDebugActionTest < ActionDispatch::IntegrationTest
 
     assert_response :bad_request
     assert_equal({ 'debug_status' => 'The requested test does not exist among those available.' }, response.parsed_body)
+  end
+
+  # TCP-002: the result goes to the console's own admin-only room, never to thecore_backend_commons'
+  # shared "messages" room (#3).
+  test 'TCP-002 the result is broadcast to the tcp_debug room only' do
+    unknown = 'The requested test does not exist among those available.'
+    expected = { topic: 'tcp_debug', status: 400, message: { debug_status: unknown } }
+
+    assert_broadcast_on('tcp_debug', expected) do
+      assert_no_broadcasts('messages') { run_test(test: 'traceroute', host: '127.0.0.1') }
+    end
   end
 end
