@@ -1,8 +1,6 @@
-
 $(document).on('turbo:load', function (event) {
     hideLoader();
 
-    console.log("Into TCP Debug");
     // Action Cable: the console's own admin-only channel (TcpDebugChannel, room "tcp_debug", #3).
     // The probe result is shown from the XHR answer; the broadcast is only logged.
     App.cable.subscriptions.create("TcpDebugChannel", {
@@ -16,14 +14,14 @@ $(document).on('turbo:load', function (event) {
             console.log("TCP Debug Client Disconnected");
         },
         received(data) {
-            if(data["topic"] == "tcp_debug")
+            if (data["topic"] == "tcp_debug")
                 console.log("TCP DEBUG", data);
         }
     });
 
-    $("#ping-host").keypress(function(event){if(event.keyCode == 13){$('#ping').click();}});
-    $("#telnet-host").keypress(function(event){if(event.keyCode == 13){$('#telnet').click();}});
-    $("#telnet-port").keypress(function(event){if(event.keyCode == 13){$('#telnet').click();}});
+    $("#ping-host").keypress(function (event) { if (event.keyCode == 13) { $('#ping').click(); } });
+    $("#telnet-host").keypress(function (event) { if (event.keyCode == 13) { $('#telnet').click(); } });
+    $("#telnet-port").keypress(function (event) { if (event.keyCode == 13) { $('#telnet').click(); } });
 });
 
 function hideLoader() {
@@ -36,24 +34,32 @@ function showLoader() {
     $(".tcp-debug-response").hide();
 }
 
+// The action's JSON debug_status, green on success and red otherwise; any other answer (an expired
+// session's 401, a denial, a 500) shows the page's translated "request failed" and the HTTP status
+// (#9). Always as text: the message echoes what the admin typed (#8).
+function showAnswer(jqXHR, ok) {
+    const json = jqXHR.responseJSON;
+    const message = json && json["debug_status"];
+    if (message) {
+        $("#response").text(message).toggleClass("text-success", ok).toggleClass("text-danger", !ok);
+    } else {
+        const status = jqXHR.status ? ` (HTTP ${jqXHR.status})` : "";
+        $("#response").text($("#tcp-debug").data("requestFailed") + status).removeClass("text-success").addClass("text-danger");
+    }
+}
+
 function startTest(element) {
     $("#response").empty();
-    typeOfTest = $(element).attr("id");
-    host = $(`#${typeOfTest}-host`).val();
-    port = $(`#${typeOfTest}-port`).val();
-    // console.log(typeOfTest)
-    // console.log(host)
-    // console.log(port)
+    const typeOfTest = $(element).attr("id");
     showLoader();
-    $.get("#{rails_admin.send('tcp_debug_path')}", {
+    // The action's URL is written by the page (#7).
+    $.get($("#tcp-debug").data("url"), {
         test: typeOfTest,
-        host: host,
-        port: port
-    }).then(function (params) {
-        // console.log("OK", params)
-        $("#response").html(params["debug_status"]).removeClass("text-danger").addClass("text-success");
-    }).catch(function (params) {
-        // console.log("KO", params)
-        $("#response").html(params["responseJSON"]["debug_status"]).removeClass("text-success").addClass("text-danger");
+        host: $(`#${typeOfTest}-host`).val(),
+        port: $(`#${typeOfTest}-port`).val()
+    }).then(function (data, textStatus, jqXHR) {
+        showAnswer(jqXHR, true);
+    }, function (jqXHR) {
+        showAnswer(jqXHR, false);
     }).always(hideLoader);
 }
