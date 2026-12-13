@@ -10,9 +10,9 @@ module ThecoreTcpDebug
 
     module_function
 
-    # true when +host+ accepts a TCP connection on +port+ within TIMEOUT.
+    # true when +host+ resolves and accepts a TCP connection on +port+, each step within TIMEOUT (#6).
     def tcp_open?(host, port)
-      Socket.tcp(host.to_s, port.to_s, connect_timeout: TIMEOUT) { true }
+      Socket.tcp(host.to_s, port.to_s, connect_timeout: TIMEOUT, resolv_timeout: TIMEOUT) { true }
     rescue StandardError
       false
     end

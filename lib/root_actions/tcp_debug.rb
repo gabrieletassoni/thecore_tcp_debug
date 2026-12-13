@@ -31,6 +31,10 @@ RailsAdmin::Config::Actions.add_action 'tcp_debug', :base, :root do
           message, status = { debug_status: I18n.t('invalid_test') }, 400
         end
 
+        # Who probed what, and how it went (#5): values inspected, so a typed newline cannot forge a line.
+        Rails.logger.info("[tcp_debug] user_id=#{current_user&.id} test=#{params['test'].inspect} " \
+                          "host=#{host.inspect} port=#{port.inspect} status=#{status}")
+
         # The console's own admin-only room (#3), never thecore_backend_commons' shared "messages".
         TcpDebugChannel.broadcast_result(status: status, message: message)
         render json: message.to_json, status: status
