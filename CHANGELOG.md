@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.3.1] - 2026-12-13
+
+### Fixed
+- **A blank host answers 400 "Host required." and is never probed** (#14, TCP-007, TCP-011, TCP-016): a missing, empty or whitespace-only `host` in `test=telnet` or `test=ping` answers `400` with `{"debug_status":"Host required."}` (Italian `"Host obbligatorio."`, new key `tcp_debug_host_required`), and `ThecoreTcpDebug::Probe.tcp_open?` is `false` for a blank host without connecting, as `ping?` already was. Before it, a blank telnet host reached `Socket.tcp("", port)`, which getaddrinfo reads as `0.0.0.0`, the server itself: the answer was `200` "responded successfully" when something listened on that port on the server (a CI runner's PostgreSQL) and `503` elsewhere; a ping without a host answered `503` "The network address - is not responding to ping.". The console shows the new message in red like any other non-200 answer. Coverage floor raised to line 96.5%, branch 95.8%.
+
 ## [3.3.0] - 2026-12-13
 
 Phase B of the ATOM test standard (gabrieletassoni/thecore#43): `docs/BEHAVIOUR_INVENTORY.md` confirmed by the maintainer (every seam, 28 entries), every critical entry covered by an id-named test (#11-#13), coverage floor raised to line 96.3%, branch 95.2%.
