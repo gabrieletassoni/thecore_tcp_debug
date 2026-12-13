@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.2.0] - 2026-12-13
+
+### Changed
+- **The TCP debug console has its own admin-only channel** (#3, thecore_backend_commons BC-027): `TcpDebugChannel` (room `"tcp_debug"`) accepts only a connection whose `current_user` is an admin, and the `tcp_debug` root action broadcasts each result there (`{ topic: "tcp_debug", status:, message: }`, unchanged shape). `main_tcp_debug.js` subscribes to it. Until 3.1.0 the results went to thecore_backend_commons' shared `"messages"` room through `ActivityLogChannel`: received only where `action_cable.broadcast_record_changes` was on, and then by every authenticated user. Nothing of this gem uses `ActivityLogChannel` or `"messages"` any more; the console works whatever that setting holds. The probe answer (HTTP) is unchanged. Hosts: `bundle update thecore_tcp_debug --conservative`; no frontend subscribed to the old room for these messages.
+
 ## [3.1.0] - 2026-12-10
 
 ### Changed
