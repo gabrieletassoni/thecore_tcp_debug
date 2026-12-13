@@ -54,8 +54,8 @@ the console's own script (TCP-024) and MyApp ACME's system test (page render onl
 | TCP-006 | host contract | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` |
 | TCP-007 | host contract | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` |
 | TCP-008 | other | confirmed | none |
-| TCP-009 | other | disputed: [#4](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/4) | none |
-| TCP-010 | host contract | disputed: [#4](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/4) | existing, not id-named: `test/root_actions/tcp_debug_test.rb` |
+| TCP-009 | other | confirmed | `test/root_actions/tcp_debug_test.rb` |
+| TCP-010 | host contract | confirmed | `test/root_actions/tcp_debug_test.rb` |
 | TCP-011 | security | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` (`-V`, unresolvable name) |
 | TCP-012 | host contract | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` |
 | TCP-013 | other | confirmed | none |
@@ -104,14 +104,17 @@ a blank or missing `host` or `port` is written `-`. Probed: no host and no port 
 `"The network address db on port postgresql responded successfully."` (the name is resolved through
 the server's services database).
 
-**TCP-009 Telnet does not trim the host.** *Today*: Given an admin, when the XHR GET has
-`test=telnet&host=%20db%20&port=5432`, then `503` with `"The network address  db  on port 5432 did not respond …"`
-(two spaces each side), while the same host without spaces answers `200` (TCP-006). *Intended* (maintainer, 2026-12-13, [#4](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/4)): both tests strip `host` and `port`: `host=%20db%20&port=5432` answers `200` with `"The network address db on port 5432 responded successfully."`.
+**TCP-009 Both tests strip the host and the port.** Given an admin, when the XHR GET has
+`test=telnet&host=%20127.0.0.1%20&port=%20<port>%20` and `127.0.0.1` listens on `<port>`, then `200`
+with `"The network address 127.0.0.1 on port <port> responded successfully."`: String `host` and
+`port` values are stripped before the probe and in the message (arrays stay as they are, TCP-013).
+Fixed in 3.3.0 (#4): before it, telnet passed the host untouched (`" db "` answered `503`) and both
+messages echoed the untrimmed value.
 
-**TCP-010 Ping of a host that answers gives 200.** *Today*: Given an admin, when the XHR GET has
-`test=ping&host=127.0.0.1`, then `200` with
-`{"debug_status":"The network address 127.0.0.1 pinged successfully."}`; `host=%20127.0.0.1%20` also
-answers `200`, its message keeping the spaces (`"The network address  127.0.0.1  pinged successfully."`). *Intended* (maintainer, 2026-12-13, [#4](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/4)): the message carries the stripped host: `host=%20127.0.0.1%20` answers `200` with `"The network address 127.0.0.1 pinged successfully."`.
+**TCP-010 Ping of a host that answers gives 200.** Given an admin, when the XHR GET has
+`test=ping&host=127.0.0.1` or `host=%20127.0.0.1%20`, then `200` with
+`{"debug_status":"The network address 127.0.0.1 pinged successfully."}`. Fixed in 3.3.0 (#4): before
+it, the message kept the spaces of a padded host (`"The network address  127.0.0.1  pinged successfully."`).
 
 **TCP-011 Ping that fails, or a host that is not a host, answers 503.** Given an admin, when the
 XHR GET has `test=ping` and `host` is `no-such-host.invalid.`, missing (message `-`), `-c`, `-V`, or

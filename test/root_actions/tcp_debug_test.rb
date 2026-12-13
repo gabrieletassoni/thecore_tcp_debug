@@ -81,4 +81,25 @@ class TcpDebugActionTest < ActionDispatch::IntegrationTest
       assert_no_broadcasts('messages') { run_test(test: 'traceroute', host: '127.0.0.1') }
     end
   end
+
+  # TCP-009, TCP-010 (#4): a pasted value with spaces works the same way in both rows of the form.
+  test 'TCP-009 telnet strips the host and the port, in the probe and in the message' do
+    server = TCPServer.new('127.0.0.1', 0)
+    port = server.addr[1]
+
+    run_test(test: 'telnet', host: ' 127.0.0.1 ', port: " #{port} ")
+
+    assert_response :ok
+    assert_equal({ 'debug_status' => "The network address 127.0.0.1 on port #{port} responded successfully." },
+                 response.parsed_body)
+  ensure
+    server&.close
+  end
+
+  test 'TCP-010 ping of a host that answers gives 200, the message with the stripped host' do
+    run_test(test: 'ping', host: ' 127.0.0.1 ')
+
+    assert_response :ok
+    assert_equal({ 'debug_status' => 'The network address 127.0.0.1 pinged successfully.' }, response.parsed_body)
+  end
 end
