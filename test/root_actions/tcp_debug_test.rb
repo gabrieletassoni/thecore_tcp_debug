@@ -102,4 +102,21 @@ class TcpDebugActionTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal({ 'debug_status' => 'The network address 127.0.0.1 pinged successfully.' }, response.parsed_body)
   end
+
+  # TCP-015 (#5): one log line per XHR answer says who probed what, and how it went.
+  test 'TCP-015 each answer writes one log line with the user, the test, the host, the port and the outcome' do
+    io = StringIO.new
+    logger = ActiveSupport::Logger.new(io)
+    Rails.logger.broadcast_to(logger)
+    user_id = User.find_by(email: 'admin@example.com').id
+
+    run_test(test: 'ping', host: "127.0.0.1\nforged")
+    run_test(test: 'traceroute', host: '127.0.0.1', port: '22')
+
+    lines = io.string.lines.grep(/\[tcp_debug\]/).map(&:chomp)
+    assert_equal [%([tcp_debug] user_id=#{user_id} test="ping" host="127.0.0.1\\nforged" port=nil status=503),
+                  %([tcp_debug] user_id=#{user_id} test="traceroute" host="127.0.0.1" port="22" status=400)], lines
+  ensure
+    Rails.logger.stop_broadcasting_to(logger)
+  end
 end

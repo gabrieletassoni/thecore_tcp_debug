@@ -60,7 +60,7 @@ the console's own script (TCP-024) and MyApp ACME's system test (page render onl
 | TCP-012 | host contract | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` |
 | TCP-013 | other | confirmed | none |
 | TCP-014 | other | confirmed | none |
-| TCP-015 | security | disputed: [#5](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/5), [#6](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/6) | none |
+| TCP-015 | security | confirmed | `test/root_actions/tcp_debug_test.rb` |
 
 
 **TCP-003 Who reaches the action.** Given the hosts' Ability (thecore_auth_commons: an admin
@@ -136,11 +136,15 @@ written into the message (`"The network address [\"127.0.0.1\"] is not respondin
 GET has `test=ping&host=127.0.0.1`, then `200` with
 `{"debug_status":"L'indirizzo di rete 127.0.0.1 ha risposto correttamente al ping."}`.
 
-**TCP-015 The server probes whatever an authorized user types.** *Today*: Given an admin, when the XHR GET
-names any host and port (an internal address, the database server, a customer's SQL Server), then the
-**server** opens the TCP connection or sends the ping from its own network, with a timeout of 5 s per
-probe (`10.255.255.1`, unroutable: telnet `503` after 5.01 s, ping `503` after 5.01 s); there is no
-per-user limit, no allow-list and no log line of its own. *Intended* (maintainer, 2026-12-13, [#5](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/5), [#6](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/6)): authorization unchanged; each XHR answer writes one `Rails.logger.info` line with the user id, the test, the host, the port and the outcome (the HTTP status), and the telnet probe has `resolv_timeout: 5` (TCP-016).
+**TCP-015 The server probes whatever an authorized user types, and logs it.** Given an admin, when the
+XHR GET names any host and port (an internal address, the database server, a customer's SQL Server),
+then the **server** opens the TCP connection or sends the ping from its own network, with a timeout of
+5 s per step (`10.255.255.1`, unroutable: telnet `503` after 5.01 s, ping `503` after 5.01 s; name
+resolution for telnet also within 5 s, TCP-016); there is no per-user limit and no allow-list, and
+every XHR answer (a probe or an unknown test) writes one info line
+`[tcp_debug] user_id=<id> test="ping" host="127.0.0.1\nforged" port=nil status=503` (values
+inspected, so a typed newline cannot forge a line). Fixed in 3.3.0 (#5, #6): before it, no log line of
+its own recorded who probed what, and name resolution was not under the timeout.
 
 ## `ThecoreTcpDebug::Probe`
 
@@ -150,15 +154,17 @@ action (TCP-006..TCP-011); no host or other ATOM calls it.
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| TCP-016 | other | disputed: [#6](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/6) | existing, not id-named: `test/root_actions/tcp_debug_test.rb` (through the action) |
+| TCP-016 | other | confirmed | `test/probe_test.rb` |
 | TCP-017 | security | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` (through the action) |
 | TCP-018 | external integrations | confirmed | none |
 
-**TCP-016 `tcp_open?` is true only for a connection made within 5 s.** *Today*: Given a listener on
-`db:5432`, when `Probe.tcp_open?("db", "5432")`, then `true` (`Socket.tcp(host.to_s, port.to_s,
-connect_timeout: 5)`, the socket closed at once); `tcp_open?("", "5432")`, `tcp_open?(nil, nil)`,
-`tcp_open?("localhost", 22)` with nothing listening and `tcp_open?("10.255.255.1", 80)` (after 5.01 s)
-are `false`: any `StandardError` (refused, unreachable, unresolvable, timeout, bad port) is `false`. *Intended* (maintainer, 2026-12-13, [#6](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/6)): `Socket.tcp(host.to_s, port.to_s, connect_timeout: 5, resolv_timeout: 5)`, so name resolution is under a 5 s timeout too.
+**TCP-016 `tcp_open?` is true only for a connection made within 5 s.** Given a listener on
+`db:5432`, when `Probe.tcp_open?("db", 5432)`, then `true` (`Socket.tcp("db", "5432",
+connect_timeout: 5, resolv_timeout: 5)`, the socket closed at once); `tcp_open?("", "5432")`,
+`tcp_open?(nil, nil)`, `tcp_open?("localhost", 22)` with nothing listening and
+`tcp_open?("10.255.255.1", 80)` (after 5.01 s) are `false`: any `StandardError` (refused, unreachable,
+unresolvable, timeout, bad port) is `false`. Fixed in 3.3.0 (#6): before it, `Socket.tcp` had no
+`resolv_timeout`, so a slow DNS could hold the thread past 5 s.
 
 **TCP-017 `ping?` runs the system ping without a shell.** Given `host = "127.0.0.1"`, when
 `Probe.ping?(host)`, then it runs `ping -c 1 -W 5 127.0.0.1` through `Open3.capture2e` with an argv
