@@ -1,6 +1,6 @@
 # Behaviour inventory: thecore_tcp_debug
 
-- **ATOM**: thecore_tcp_debug, release line 3 (3.2.0)
+- **ATOM**: thecore_tcp_debug, release line 3 (3.3.0)
 - **Last full audit**: 2026-12-13 (every seam confirmed by the maintainer)
 - **Seams**: [tcp_debug root action](#tcp_debug-root-action) · [`ThecoreTcpDebug::Probe`](#thecoretcpdebugprobe) · [TCP debug channel](#tcp-debug-channel) · [Form and client side](#form-and-client-side) · [Engine wiring](#engine-wiring)
 

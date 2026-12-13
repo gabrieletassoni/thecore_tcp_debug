@@ -13,17 +13,18 @@ https://github.com/gabrieletassoni/thecore/tree/release/3.
 
 | File | Purpose |
 |---|---|
-| `lib/root_actions/tcp_debug.rb` | The root action: answers XHR GETs with `test=ping` or `test=telnet`; 200 on success, 503 on failure, 400 for an unknown test; also broadcasts the result through `TcpDebugChannel` |
+| `lib/root_actions/tcp_debug.rb` | The root action: answers XHR GETs with `test=ping` or `test=telnet` (host and port stripped); 200 on success, 503 on failure, 400 for an unknown test; writes one `[tcp_debug]` info log line per answer (user id, test, host, port, status) and broadcasts the result through `TcpDebugChannel` |
 | `app/channels/tcp_debug_channel.rb` | `TcpDebugChannel`: the console's own Action Cable room `"tcp_debug"`, admins only (#3); never thecore_backend_commons' shared `"messages"` room |
-| `lib/thecore_tcp_debug/probe.rb` | `ThecoreTcpDebug::Probe`: `tcp_open?` (`Socket.tcp`, 5 s timeout) and `ping?` (the system `ping -c 1 -W 5` through Open3, no shell; a host starting with `-` is refused). Replaced net-ping (Artistic-2.0) in 3.1.0 (#1) |
-| `app/views/rails_admin/main/tcp_debug.html.erb`, `app/assets/javascripts/main_tcp_debug.js`, `app/assets/stylesheets/main_tcp_debug.scss` | The form and its client side |
+| `lib/thecore_tcp_debug/probe.rb` | `ThecoreTcpDebug::Probe`: `tcp_open?` (`Socket.tcp`, 5 s connect and resolve timeouts) and `ping?` (the system `ping -c 1 -W 5` through Open3, no shell; a host starting with `-` is refused). Replaced net-ping (Artistic-2.0) in 3.1.0 (#1) |
+| `app/views/rails_admin/main/tcp_debug.html.erb`, `app/assets/javascripts/main_tcp_debug.js`, `app/assets/stylesheets/main_tcp_debug.scss` | The form and its client side: the page's `#tcp-debug` wrapper carries `data-url` (the action's path) and `data-request-failed`; the script writes answers with `.text()`, never `.html()` |
 | `config/initializers/after_initialize.rb` | Registers the root action after boot |
 | `config/locales/` | Messages (`tcp_debug_ping_ok`, `tcp_debug_telnet_ko`, …) |
 
 ## Conventions
 
 - The action makes the server open connections to any host and port an admin types in. Keep it
-  behind RailsAdmin's authorization, and never pass `host`/`port` through a shell.
+  behind RailsAdmin's authorization, and never pass `host`/`port` through a shell. Every answer
+  keeps its log line, with the typed values `inspect`ed so a newline cannot forge a line.
 
 ## Running tests
 
@@ -39,6 +40,9 @@ bundle exec rake test
 ```
 
 The ping tests run the system `ping` against 127.0.0.1 and a name that cannot resolve.
+The page tests render the RailsAdmin page with `RailsAdmin.config.asset_source = :webpack` (the
+Dummy app has no asset pipeline); no test runs a browser, so the script's contract with the page is
+checked on its source.
 
 ## CI and release
 
