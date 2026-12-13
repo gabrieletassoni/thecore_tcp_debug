@@ -3,6 +3,7 @@ it:
   tcp_debug_telnet_ok: "L'indirizzo di rete %{host} sulla porta %{port} ha risposto correttamente."
   tcp_debug_ping_ko: "L'indirizzo di rete %{host} non risponde al ping."
   tcp_debug_ping_ok: "L'indirizzo di rete %{host} ha risposto correttamente al ping."
+  tcp_debug_host_required: Host obbligatorio.
   tcp_debug_request_failed: Richiesta fallita
   ping_address: Ping di un indirizzo
   tcp_address_and_port: Test di una porta TCP

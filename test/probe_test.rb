@@ -31,6 +31,16 @@ class ProbeTest < ActiveSupport::TestCase
     assert_not Probe.tcp_open?('127.0.0.1', 99_999)
   end
 
+  # TCP-016 (#14): getaddrinfo reads "" as 0.0.0.0, the server itself, so a blank host is never probed.
+  test 'TCP-016 tcp_open? is false for a blank host without connecting' do
+    calls = []
+    Socket.stub(:tcp, ->(*args, **) { calls << args }) do
+      [nil, '', '  '].each { |host| assert_not Probe.tcp_open?(host, 5432) }
+    end
+
+    assert_empty calls
+  end
+
   test 'TCP-017 ping? runs the system ping with an argv, never a shell, and strips the host' do
     calls = []
     fake = lambda do |*argv|
