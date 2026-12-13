@@ -11,7 +11,10 @@ module ThecoreTcpDebug
     module_function
 
     # true when +host+ resolves and accepts a TCP connection on +port+, each step within TIMEOUT (#6).
+    # A blank host is never probed: getaddrinfo reads "" as 0.0.0.0, the server itself (#14).
     def tcp_open?(host, port)
+      return false if host.to_s.strip.empty?
+
       Socket.tcp(host.to_s, port.to_s, connect_timeout: TIMEOUT, resolv_timeout: TIMEOUT) { true }
     rescue StandardError
       false

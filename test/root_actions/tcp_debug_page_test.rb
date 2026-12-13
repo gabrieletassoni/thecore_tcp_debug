@@ -77,8 +77,8 @@ class TcpDebugPageTest < ActionDispatch::IntegrationTest
 
   test 'TCP-025 the texts exist in English and Italian, top-level' do
     keys = %w[tcp_debug_telnet_ko tcp_debug_telnet_ok tcp_debug_ping_ko tcp_debug_ping_ok tcp_debug_request_failed
-              ping_address tcp_address_and_port test_it invalid_test admin.actions.tcp_debug.breadcrumb
-              admin.actions.tcp_debug.menu admin.actions.tcp_debug.title]
+              tcp_debug_host_required ping_address tcp_address_and_port test_it invalid_test
+              admin.actions.tcp_debug.breadcrumb admin.actions.tcp_debug.menu admin.actions.tcp_debug.title]
     %i[en it].each do |locale|
       keys.each { |key| assert I18n.exists?(key, locale), "#{locale}.#{key}" }
     end

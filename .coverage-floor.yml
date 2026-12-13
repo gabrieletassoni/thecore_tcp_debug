@@ -1,6 +1,6 @@
 # Coverage floor (percent) of the ATOM CI line's test job: CI fails below it. Set at the coverage
 # measured when thecore_tcp_debug joined the line (#2, 2026-12-10: line 93.02, branch 90.90), raised
-# after Phase B (#11-#13, 2026-12-13: line 96.36, branch 95.23); raise it by hand after each
-# Behaviour inventory seam lands, never lower it.
-line: 96.3
-branch: 95.2
+# after Phase B (#11-#13, 2026-12-13: line 96.36, branch 95.23) and after #14 (2026-12-13: line
+# 96.55, branch 95.83); raise it by hand after each Behaviour inventory seam lands, never lower it.
+line: 96.5
+branch: 95.8

@@ -1,6 +1,6 @@
 # Behaviour inventory: thecore_tcp_debug
 
-- **ATOM**: thecore_tcp_debug, release line 3 (3.3.0)
+- **ATOM**: thecore_tcp_debug, release line 3 (3.3.1)
 - **Last full audit**: 2026-12-13 (every seam confirmed by the maintainer)
 - **Seams**: [tcp_debug root action](#tcp_debug-root-action) · [`ThecoreTcpDebug::Probe`](#thecoretcpdebugprobe) · [TCP debug channel](#tcp-debug-channel) · [Form and client side](#form-and-client-side) · [Engine wiring](#engine-wiring)
 
@@ -93,17 +93,21 @@ ACME's system test also checks the page renders).
 connections on the port (the Dummy's `db:5432`), when the XHR GET has `test=telnet&host=db&port=5432`,
 then `200` with `{"debug_status":"The network address db on port 5432 responded successfully."}`.
 
-**TCP-007 Telnet that does not connect answers 503.** Given an admin, when the XHR GET has
-`test=telnet` and the connection is refused, times out or cannot be attempted, then `503` with
+**TCP-007 Telnet that does not connect answers 503; a blank host answers 400.** Given an admin, when
+the XHR GET has `test=telnet` and the connection is refused, times out or cannot be attempted, then
+`503` with
 `{"debug_status":"The network address <host> on port <port> did not respond before timeout, please check that it is online and the service on the indicated port is active."}`;
-a blank or missing `host` or `port` is written `-`. Probed: no host and no port (`- on port -`),
-`host=127.0.0.1` without port (`127.0.0.1 on port -`), `host=` with a port nobody listens on
-locally (`- on port <port>`), `port=99999`, `port=-1` and a closed port: all `503`. A blank or missing
-host is `""` for `Socket.tcp`, which getaddrinfo reads as `0.0.0.0`: the server itself, so `host=` with
-a port the server listens on answers `200` (`"The network address - on port <port> responded
-successfully."`); found by CI in Phase B, where PostgreSQL listens on the runner's own 5432 (the draft
-probed `503` in the devcontainer, whose database is another container); open for triage in
-[#14](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/14).
+a blank or missing `port` is written `-`. Probed: `host=127.0.0.1` without port (`127.0.0.1 on port
+-`), `port=99999`, `port=-1` and a closed port: all `503`. When `host` is missing, empty or only
+spaces (`test=telnet` alone, `host=&port=5432`, `host=%20%20&port=5432`, `port=5432` without host),
+in either test (`test=ping` with no or an empty host too), then `400` with
+`{"debug_status":"Host required."}` (Italian `"Host obbligatorio."`, key `tcp_debug_host_required`)
+and nothing is probed (neither `Socket.tcp` nor `ping` runs), so the answer never depends on what
+listens on the server. Fixed in 3.3.1 (#14): before it, a blank host reached `Socket.tcp("", port)`,
+which getaddrinfo reads as `0.0.0.0`, the server itself: `host=&port=5432` answered `200` "The network
+address - on port 5432 responded successfully." on a server with something listening on 5432 (the CI
+runner's PostgreSQL) and `503` elsewhere; a ping with no host answered `503` "The network address - is
+not responding to ping.".
 
 **TCP-008 The port may be a service name.** Given an admin, when the XHR GET has
 `test=telnet&host=db&port=postgresql`, then `200` with
@@ -123,10 +127,12 @@ messages echoed the untrimmed value.
 it, the message kept the spaces of a padded host (`"The network address  127.0.0.1  pinged successfully."`).
 
 **TCP-011 Ping that fails, or a host that is not a host, answers 503.** Given an admin, when the
-XHR GET has `test=ping` and `host` is `no-such-host.invalid.`, missing (message `-`), `-c`, `-V`, or
-`127.0.0.1; id`, then `503` with `"The network address <host> is not responding to ping."`: a host
-starting with `-` is never passed to `ping` (it would be read as an option, `-V` exits 0), and the
-host is one argv element, never a shell word (`127.0.0.1; id` runs nothing else).
+XHR GET has `test=ping` and `host` is `no-such-host.invalid.`, `-c`, `-V`, or `127.0.0.1; id`, then
+`503` with `"The network address <host> is not responding to ping."`: a host starting with `-` is
+never passed to `ping` (it would be read as an option, `-V` exits 0), and the host is one argv
+element, never a shell word (`127.0.0.1; id` runs nothing else). A missing or blank host answers
+`400` "Host required." (TCP-007). Fixed in 3.3.1 (#14): before it, a missing host answered `503` with
+the host written `-`.
 
 **TCP-012 An unknown test answers 400.** Given an admin, when the XHR GET has no `test`, or
 `test=traceroute`, `test=PING` (the match is case-sensitive) or `test[]=ping`, then `400` with
@@ -166,11 +172,14 @@ action (TCP-006..TCP-011); no host or other ATOM calls it.
 
 **TCP-016 `tcp_open?` is true only for a connection made within 5 s.** Given a listener on
 `db:5432`, when `Probe.tcp_open?("db", 5432)`, then `true` (`Socket.tcp("db", "5432",
-connect_timeout: 5, resolv_timeout: 5)`, the socket closed at once); `tcp_open?("", <a port nobody listens on locally>)`,
-`tcp_open?(nil, nil)`, `tcp_open?("localhost", 22)` with nothing listening and
+connect_timeout: 5, resolv_timeout: 5)`, the socket closed at once); `tcp_open?("127.0.0.1", <a port
+nobody listens on locally>)`, `tcp_open?("localhost", 22)` with nothing listening and
 `tcp_open?("10.255.255.1", 80)` (after 5.01 s) are `false`: any `StandardError` (refused, unreachable,
-unresolvable, timeout, bad port) is `false`. Fixed in 3.3.0 (#6): before it, `Socket.tcp` had no
-`resolv_timeout`, so a slow DNS could hold the thread past 5 s.
+unresolvable, timeout, bad port) is `false`. A `nil`, empty or whitespace host is `false` without
+calling `Socket.tcp`, as `ping?` does (TCP-017). Fixed in 3.3.0 (#6): before it, `Socket.tcp` had no
+`resolv_timeout`, so a slow DNS could hold the thread past 5 s. Fixed in 3.3.1 (#14): before it, a
+blank host was passed to `Socket.tcp`, which getaddrinfo reads as `0.0.0.0` (the server itself), so
+`tcp_open?("", port)` was `true` when something listened on that port locally.
 
 **TCP-017 `ping?` runs the system ping without a shell.** Given `host = "127.0.0.1"`, when
 `Probe.ping?(host)`, then it runs `ping -c 1 -W 5 127.0.0.1` through `Open3.capture2e` with an argv
@@ -272,7 +281,8 @@ on every `turbo:load` of any RailsAdmin page that loads this script (read only: 
 
 **TCP-025 The texts exist in English and Italian.** Given the locales `en` and `it`, then both define
 `tcp_debug_telnet_ko`, `tcp_debug_telnet_ok`, `tcp_debug_ping_ko`, `tcp_debug_ping_ok`,
-`tcp_debug_request_failed` (since 3.3.0, TCP-023), `ping_address`, `tcp_address_and_port`, `test_it`,
+`tcp_debug_request_failed` (since 3.3.0, TCP-023), `tcp_debug_host_required` (since 3.3.1, TCP-007),
+`ping_address`, `tcp_address_and_port`, `test_it`,
 `invalid_test` and
 `admin.actions.tcp_debug.{breadcrumb,menu,title}`; the keys are top-level, not namespaced
 (`I18n.t("tcp_debug_ping_ok", host: "h")` in `it` is `"L'indirizzo di rete h ha risposto correttamente al ping."`).

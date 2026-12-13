@@ -19,6 +19,9 @@ RailsAdmin::Config::Actions.add_action 'tcp_debug', :base, :root do
         shown_host = host.presence || '-'
         shown_port = port.presence || '-'
         case params['test']
+        # A blank host would be getaddrinfo's 0.0.0.0, the server itself (#14): refused before any probe.
+        when ->(test) { %w[telnet ping].include?(test) && host.blank? }
+          message, status = { debug_status: I18n.t('tcp_debug_host_required') }, 400
         when 'telnet'
           ok = ThecoreTcpDebug::Probe.tcp_open?(host, port)
           key = ok ? 'tcp_debug_telnet_ok' : 'tcp_debug_telnet_ko'
