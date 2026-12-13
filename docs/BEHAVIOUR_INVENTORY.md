@@ -20,8 +20,9 @@ Values below come from probes in the Dummy app on PostgreSQL on 2026-12-13 (scra
 8.1.4.1, rails_admin 3.3.1, thecore_ui_rails_admin 3.13.0, thecore_auth_commons 3.17.0,
 thecore_backend_commons 3.18.0, cancancan 3.7.1, devise 5.0.4. The Dummy app's `Ability` includes
 thecore_auth_commons' `ThecoreAuthCommonsCanCanCanConcern`, so authorization is the hosts' real one.
-The Dummy app cannot render a RailsAdmin HTML page (`Unknown asset_source: invalid` from
-rails_admin's `_head.html.erb:31`: no asset pipeline in the Dummy app), so the page itself is read only.
+The Dummy app has no asset pipeline (RailsAdmin's default `asset_source` raises `Unknown asset_source:
+invalid`), so the page tests switch it to `:webpack`, which writes plain tags, and render the page
+(since 3.3.0, `test/root_actions/tcp_debug_page_test.rb`); no test runs a browser.
 "Read only" marks a value taken from the code without a probe.
 
 Callers: every release/3 host resolves thecore_tcp_debug 3.2.0, all through thecore-example-overrides
@@ -50,7 +51,7 @@ the console's own script (TCP-024) and MyApp ACME's system test (page render onl
 | --- | --- | --- | --- |
 | TCP-003 | security | confirmed | none (the suite signs in admins only) |
 | TCP-004 | host contract | confirmed | none |
-| TCP-005 | other | confirmed | none (read only: the Dummy app cannot render the page) |
+| TCP-005 | other | confirmed | none |
 | TCP-006 | host contract | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` |
 | TCP-007 | host contract | confirmed | existing, not id-named: `test/root_actions/tcp_debug_test.rb` |
 | TCP-008 | other | confirmed | none |
@@ -215,15 +216,16 @@ button `#telnet`, a host row with the button `#ping`, a `#response` area and a l
 `app/assets/javascripts/main_tcp_debug.js` (loaded by thecore_ui_rails_admin's
 `_controller_assets.html.erb` as `main_tcp_debug.js`), `app/assets/stylesheets/main_tcp_debug.scss`
 (loader animation and layout, internal) and the translations `config/locales/{en,it}.thecore_tcp_debug.yml`.
-Read only: the Dummy app has no asset pipeline and runs no browser; MyApp ACME's system test opens
-the page in Chrome.
+The page is rendered by `test/root_actions/tcp_debug_page_test.rb` (RailsAdmin `asset_source`
+`:webpack` there); the script runs in no test browser, so its contract with the page is checked on
+its source; MyApp ACME's system test opens the page in Chrome.
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
 | TCP-020 | other | confirmed | none |
-| TCP-021 | other | disputed: [#7](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/7) | none |
-| TCP-022 | security | disputed: [#8](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/8) | none |
-| TCP-023 | other | disputed: [#9](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/9) | none |
+| TCP-021 | other | confirmed | `test/root_actions/tcp_debug_page_test.rb` |
+| TCP-022 | security | confirmed | `test/root_actions/tcp_debug_page_test.rb` |
+| TCP-023 | other | confirmed | `test/root_actions/tcp_debug_page_test.rb` |
 | TCP-024 | other | confirmed | none |
 | TCP-025 | other | confirmed | none |
 
@@ -234,21 +236,27 @@ test", label "TCP Port Test" / "Test di una porta TCP"), the input `#ping-host` 
 (label "Ping an address" / "Ping di un indirizzo"), an empty `#response` and a `.loader` hidden on
 `turbo:load`; Enter in any of the three inputs clicks its row's button (read only).
 
-**TCP-021 The button sends one XHR GET to the page's own URL.** *Today*: Given the form, when the `#telnet`
-button is clicked with `db` and `5432`, then the loader shows, `#response` empties, and jQuery sends
-`GET <current page URL>?test=telnet&host=db&port=5432` with `X-Requested-With: XMLHttpRequest`
-(`#ping` sends `test=ping&host=…` and no port, since `#ping-port` does not exist) (read only). Open
-question 1. *Intended* (maintainer, 2026-12-13, [#7](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/7)): the view writes `rails_admin.tcp_debug_path` in a `data-url` attribute and the script requests that URL (same requests for users).
+**TCP-021 The button sends one XHR GET to the action's URL written by the page.** Given the form, whose
+`#tcp-debug` wrapper has `data-url="/app/tcp_debug"` (`rails_admin.tcp_debug_path`), when the
+`#telnet` button is clicked with `db` and `5432`, then the loader shows, `#response` empties, and
+jQuery sends `GET /app/tcp_debug?test=telnet&host=db&port=5432` with `X-Requested-With: XMLHttpRequest`
+(`#ping` sends `test=ping&host=…` and an empty port, since `#ping-port` does not exist) (the request
+itself read only: no browser in the Dummy app). Fixed in 3.3.0 (#7): before it, the script passed the
+literal string `"#{rails_admin.send('tcp_debug_path')}"` (a plain `.js` file), which the browser read
+as a fragment of the page's own URL.
 
-**TCP-022 The answer is shown green or red as HTML.** *Today*: Given the XHR answers `200`, then
-`#response` shows `debug_status` with class `text-success`; any other status with a JSON
-`debug_status` shows it with class `text-danger`; the text is inserted with `.html()`; the loader hides
-in both cases (read only). *Intended* (maintainer, 2026-12-13, [#8](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/8)): the message is written with `.text()`.
+**TCP-022 The answer is shown green or red as text.** Given the XHR answers `200` with a JSON
+`debug_status`, then `#response` shows it with class `text-success`; any other status with a JSON
+`debug_status` shows it with class `text-danger`; the message is inserted with `.text()`, so a typed
+`<img src=x onerror=alert(1)>` is shown, not run; the loader hides in both cases. Fixed in 3.3.0 (#8):
+before it, the message was inserted with `.html()` (self-XSS).
 
-**TCP-023 A non-JSON answer leaves the area empty.** *Today*: Given the XHR answers `401`
-(`You need to sign in or sign up before continuing.`), `302` or `500`, then the script throws a
-TypeError reading `responseJSON["debug_status"]`, `#response` stays empty and the loader hides (read
-only). *Intended* (maintainer, 2026-12-13, [#9](https://github.com/gabrieletassoni/thecore_tcp_debug/issues/9)): when the answer has no `debug_status`, `#response` shows a translated "request failed" with the HTTP status, in red.
+**TCP-023 An answer without `debug_status` shows "request failed".** Given the XHR answers `401`
+(`You need to sign in or sign up before continuing.`), a denial followed to an HTML page, or a `500`,
+then `#response` shows the page's `data-request-failed` text (`Request failed` / `Richiesta fallita`,
+key `tcp_debug_request_failed`) followed by ` (HTTP <status>)` (nothing when the status is `0`, a
+network error) in red, and the loader hides. Fixed in 3.3.0 (#9): before it, the script threw a
+TypeError and `#response` stayed empty.
 
 **TCP-024 The script subscribes to the console's channel.** Given the page loads (`turbo:load`), then
 the script creates a subscription to `TcpDebugChannel` on `App.cable` and only logs to the browser
@@ -259,7 +267,8 @@ on every `turbo:load` of any RailsAdmin page that loads this script (read only: 
 
 **TCP-025 The texts exist in English and Italian.** Given the locales `en` and `it`, then both define
 `tcp_debug_telnet_ko`, `tcp_debug_telnet_ok`, `tcp_debug_ping_ko`, `tcp_debug_ping_ok`,
-`ping_address`, `tcp_address_and_port`, `test_it`, `invalid_test` and
+`tcp_debug_request_failed` (since 3.3.0, TCP-023), `ping_address`, `tcp_address_and_port`, `test_it`,
+`invalid_test` and
 `admin.actions.tcp_debug.{breadcrumb,menu,title}`; the keys are top-level, not namespaced
 (`I18n.t("tcp_debug_ping_ok", host: "h")` in `it` is `"L'indirizzo di rete h ha risposto correttamente al ping."`).
 
