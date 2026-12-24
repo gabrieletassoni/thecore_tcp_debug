@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.3.2] - 2026-12-24
+
+### Changed
+- **Published through RubyGems trusted publishing, with no stored API key** (gabrieletassoni/thecore_devcontainer#107, spec #101): `.github/workflows/gempush.yml` no longer passes `RUBYGEMS_AUTH_TOKEN` to the ATOM CI line, which then gets a short-lived credential from RubyGems by proving the workflow's identity (trusted publisher: repository `gabrieletassoni/thecore_tcp_debug`, workflow repository `gabrieletassoni/thecore`, workflow file `atom-ci.yml`, no environment). The gem's code is unchanged. Hosts: nothing to do.
+
 ## [3.3.1] - 2026-12-13
 
 ### Fixed

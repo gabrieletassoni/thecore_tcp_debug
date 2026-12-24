@@ -50,8 +50,9 @@ The ATOM test standard (thecore docs/GUIDE.md section 4.2.3). `.github/workflows
 only a thin caller of the ATOM CI line `atom-ci/v3` (lint, Dummy app tests with the
 `.coverage-floor.yml` floor, gem SBOM, brakeman + bundler-audit, blocking licence gate; release and
 nightly), never a copy of its jobs. A version in `lib/thecore_tcp_debug/version.rb` with no tag
-yet, pushed to `release/3`, is published to RubyGems only when every job is green, with the SBOM and
-the JUnit report on the GitHub release. Lint blocks since the 2026-12-10 freeze in
+yet, pushed to `release/3`, is published to RubyGems only when every job is green, through
+trusted publishing (the caller passes no secret, no API key is stored), with the SBOM and the
+JUnit report on the GitHub release. Lint blocks since the 2026-12-10 freeze in
 `.rubocop_todo.yml`: new code adds no offence, old ones are fixed when touched, never by mass
 autocorrect. Never bump the version unless a release is intended. Then, in each host app,
 `bundle update thecore_tcp_debug --conservative` and commit `Gemfile.lock` together with the moved
